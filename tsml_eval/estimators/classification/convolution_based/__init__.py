@@ -8,6 +8,7 @@ __all__ = [
     "DROCKSClassifier",
     "DynamicRocketClassifier",
     "Fed2RCClassifier",
+    "Fed2RCPlusClassifier",
     "FROCKSClassifier",
     "FTFVCClassifier",
     "HDCHydraClassifier",
@@ -45,6 +46,9 @@ from tsml_eval.estimators.classification.convolution_based._dynamic_rocket impor
 )
 from tsml_eval.estimators.classification.convolution_based._fed2rc import (
     Fed2RCClassifier,
+)
+from tsml_eval.estimators.classification.convolution_based._fed2rc_plus import (
+    Fed2RCPlusClassifier,
 )
 from tsml_eval.estimators.classification.convolution_based._frocks import (
     FROCKSClassifier,

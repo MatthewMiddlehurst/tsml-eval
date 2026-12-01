@@ -20,6 +20,7 @@ Misc estimators for use with `tsml-eval`.
     estimators.classification.convolution_based.DROCKSClassifier
     estimators.classification.convolution_based.DynamicRocketClassifier
     estimators.classification.convolution_based.Fed2RCClassifier
+    estimators.classification.convolution_based.Fed2RCPlusClassifier
     estimators.classification.convolution_based.FROCKSClassifier
     estimators.classification.convolution_based.FTFVCClassifier
     estimators.classification.convolution_based.HDCHydraClassifier

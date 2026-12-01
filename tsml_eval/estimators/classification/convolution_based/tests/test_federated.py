@@ -11,10 +11,14 @@ from sklearn.neural_network import MLPClassifier
 from tsml_eval.estimators.classification.convolution_based import (
     DROCKSClassifier,
     Fed2RCClassifier,
+    Fed2RCPlusClassifier,
     FROCKSClassifier,
     MiniFed2RCClassifier,
 )
 from tsml_eval.estimators.classification.convolution_based._drocks import _fit_mlp
+from tsml_eval.estimators.classification.convolution_based._fed2rc_plus import (
+    _kernel_scores,
+)
 from tsml_eval.estimators.classification.convolution_based._federated_utils import (
     _normalise,
     _seeded_rocket_ppv,
@@ -84,6 +88,7 @@ def test_seeded_rocket_ppv_matches_rocket():
     [
         DROCKSClassifier(n_kernels=20, n_rounds=3, max_iter=20, random_state=0),
         Fed2RCClassifier(n_kernels=20, n_rounds=3, random_state=0),
+        Fed2RCPlusClassifier(n_kernels=20, random_state=0),
         MiniFed2RCClassifier(n_kernels=84, random_state=0),
     ],
 )
@@ -94,6 +99,29 @@ def test_multiclass(classifier):
     classifier.fit(X, y)
 
     assert set(classifier.predict(X)) <= set(y)
+
+
+def test_kernel_scores_match_reference():
+    """Test the Fed2RC+ kernel scores match the reference softmax vote."""
+    coef = np.random.RandomState(0).normal(scale=3, size=(4, 500))
+
+    expected = np.mean(
+        [np.exp(np.abs(w)) / sum(np.exp(np.abs(w))) for w in coef], axis=0
+    )
+
+    np.testing.assert_array_equal(_kernel_scores(coef), expected)
+    np.testing.assert_array_equal(_kernel_scores(coef[:1]), np.abs(coef[0]))
+
+
+def test_fed2rc_plus_small_class():
+    """Test Fed2RC+ keeps n_kernels kernels when some clients miss a class."""
+    X, _ = make_example_3d_numpy(n_cases=30, random_state=0)
+    y = np.array([0] * 14 + [1] * 14 + [2] * 2)
+
+    clf = Fed2RCPlusClassifier(n_kernels=40, random_state=0).fit(X, y)
+
+    assert len(clf.seeds_) == 40
+    assert set(clf.predict(X)) <= set(y)
 
 
 def test_frocks_multiclass_raises():

@@ -22,6 +22,7 @@ from tsml_eval.estimators.classification.convolution_based import (
     DetachRocketEnsembleClassifier,
     DROCKSClassifier,
     Fed2RCClassifier,
+    Fed2RCPlusClassifier,
     FROCKSClassifier,
     HITRocketClassifier,
     KGMTPClassifier,
@@ -114,6 +115,36 @@ FEDERATED_REFERENCE_RESULTS = [
         4,
         54,
         0.17491190145594143,
+    ),
+    (
+        Fed2RCPlusClassifier,
+        {"n_kernels": 100},
+        "GunPoint",
+        1,
+        0.98,
+        None,
+        100,
+        0.8441233951698117,
+    ),
+    (
+        Fed2RCPlusClassifier,
+        {"n_kernels": 100},
+        "ArrowHead",
+        1,
+        0.8457142857142858,
+        None,
+        100,
+        0.47949086333657887,
+    ),
+    (
+        Fed2RCPlusClassifier,
+        {"n_kernels": 100},
+        "ArrowHead",
+        2,
+        0.8342857142857143,
+        None,
+        100,
+        0.6417945303476275,
     ),
     (
         MiniFed2RCClassifier,
@@ -283,6 +314,7 @@ def test_federated_reference_results(
     assert np.mean(clf.predict(X_test) == y_test) == pytest.approx(accuracy)
     if rounds is not None:
         assert clf.n_rounds_ == rounds
+    if kernels is not None:
         assert len(clf.seeds_) == kernels
     if ridge_lambda is not None:
         assert clf.lambda_ == pytest.approx(ridge_lambda)

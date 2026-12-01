@@ -18,6 +18,7 @@ convolution_based_classifiers = [
     ["frocksclassifier", "frocks"],
     ["drocksclassifier", "drocks"],
     ["fed2rcclassifier", "fed2rc"],
+    ["fed2rcplusclassifier", "fed2rcplus", "fed2rc+"],
     ["minifed2rcclassifier", "minifed2rc"],
     ["srocketclassifier", "srocket", "s-rocket"],
     ["pocketclassifier", "pocket"],
@@ -362,6 +363,12 @@ def _set_classifier_convolution_based(
         )
 
         return Fed2RCClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif c == "fed2rcplusclassifier" or c == "fed2rcplus" or c == "fed2rc+":
+        from tsml_eval.estimators.classification.convolution_based import (
+            Fed2RCPlusClassifier,
+        )
+
+        return Fed2RCPlusClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
     elif c == "minifed2rcclassifier" or c == "minifed2rc":
         from tsml_eval.estimators.classification.convolution_based import (
             MiniFed2RCClassifier,
