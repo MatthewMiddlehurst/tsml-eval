@@ -36,6 +36,7 @@ Misc estimators for use with `tsml-eval`.
     estimators.classification.convolution_based.SelFRocketClassifier
     estimators.classification.convolution_based.SPROCKETClassifier
     estimators.classification.convolution_based.SRocketClassifier
+    estimators.classification.convolution_based.SuperRocketClassifier
     estimators.classification.hybrid.FromFileHIVECOTE
     estimators.clustering.consensus.IterativeVotingClustering
     estimators.clustering.consensus.FromFileIterativeVotingClustering

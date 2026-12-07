@@ -12,6 +12,7 @@ from tsml_eval.estimators.classification.convolution_based import (
     DetachRocketEnsembleClassifier,
     POCKETClassifier,
     SRocketClassifier,
+    SuperRocketClassifier,
 )
 from tsml_eval.estimators.classification.convolution_based._cw_minirocket import (
     _detect_knee_channels,
@@ -264,6 +265,7 @@ def test_numba_thread_cap_respected(monkeypatch):
         DetachRocketClassifier,
         DetachRocketEnsembleClassifier,
         ClassWiseMiniRocketClassifier,
+        SuperRocketClassifier,
     ]:
         deps = cls.get_class_tag("python_dependencies")
         if deps is not None and not _check_soft_dependencies(deps, severity="none"):
@@ -271,3 +273,288 @@ def test_numba_thread_cap_respected(monkeypatch):
         clf = cls(**cls._get_test_params(), n_jobs=-1, random_state=0).fit(X, y)
         assert clf._n_jobs == 1
         assert len(clf.predict(X)) == len(y)
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("torch>=2.0", severity="none"),
+    reason="skip test if required soft dependency not available",
+)
+@pytest.mark.parametrize("n_channels, n_timepoints", [(1, 6), (1, 35), (3, 35)])
+def test_super_rocket_pruned_transform_matches_full(n_channels, n_timepoints):
+    """Test pruned MultiRocket schedule matches slicing full MultiRocket exactly."""
+    X_tr, y_tr = make_example_3d_numpy(
+        n_cases=18,
+        n_channels=n_channels,
+        n_timepoints=n_timepoints,
+        n_labels=3,
+        random_state=0,
+    )
+    X_te, _ = make_example_3d_numpy(
+        n_cases=7,
+        n_channels=n_channels,
+        n_timepoints=n_timepoints,
+        n_labels=3,
+        random_state=1,
+    )
+
+    clf = SuperRocketClassifier(n_features=1344, k=200, n_epochs=4, random_state=0).fit(
+        X_tr, y_tr
+    )
+
+    full_te = np.asarray(
+        clf._transformer.transform(clf._preprocess_series(X_te)), dtype=np.float32
+    )
+    pruned_te = clf._transform_selected(X_te)
+    np.testing.assert_array_equal(pruned_te, full_te[:, clf.selected_indices_])
+    assert clf.predict(X_te[:1])[0] == clf.predict(X_te)[0]
+
+    # NaN values in _preprocess_series are replaced with 0.0 cleanly
+    X_nan = X_te.copy()
+    X_nan[0, 0, 0] = np.nan
+    np.testing.assert_array_equal(
+        clf._transform_selected(X_nan),
+        np.asarray(
+            clf._transformer.transform(clf._preprocess_series(X_nan)), dtype=np.float32
+        )[:, clf.selected_indices_],
+    )
+
+    # Also verify single-representation schedules (only base or only diff1 selected)
+    m0_feat = 4 * 84 * int(np.sum(clf._transformer.parameter[-2]))
+    for subset in [
+        np.arange(0, 40, dtype=np.intp),
+        np.arange(m0_feat, m0_feat + 40, dtype=np.intp),
+    ]:
+        clf.selected_indices_ = subset
+        clf.n_selected_features_ = len(subset)
+        clf._prepare_pruned_schedules()
+        np.testing.assert_array_equal(clf._transform_selected(X_te), full_te[:, subset])
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("torch>=2.0", severity="none"),
+    reason="skip test if required soft dependency not available",
+)
+def test_super_rocket_bilevel_matches_torch_autograd():
+    """Test analytic BLAS bi-level step matches explicit PyTorch autograd."""
+    import torch
+    import torch.nn.functional as F
+
+    from tsml_eval.estimators.classification.convolution_based._super_rocket import (
+        _split_train_val_indices,
+    )
+
+    rng = np.random.RandomState(4)
+    Z_raw = rng.randn(20, 120).astype(np.float32)
+    y_ind = np.array([0, 1, 2, 0, 1] * 4, dtype=int)
+    target_k = 30
+
+    clf = SuperRocketClassifier(
+        n_features=672,
+        k=target_k,
+        n_epochs=2,
+        batch_size=8,
+        lr_weight=50.0,
+        lr_beta=0.01,
+        reg_lambda=0.01,
+        n_inner_steps=2,
+    )
+    clf.n_classes_ = 3
+    clf._n_jobs = 1
+    got_alpha = clf._learn_indicating_vector(Z_raw, y_ind, target_k, 11, 22)
+
+    # Reference explicit autograd rollout with identical seeds
+    mean = Z_raw.mean(axis=0, keepdims=True)
+    std = np.where(
+        Z_raw.std(axis=0, keepdims=True) == 0.0,
+        1.0,
+        Z_raw.std(axis=0, keepdims=True),
+    )
+    Z_norm = np.ascontiguousarray((Z_raw - mean) / std, dtype=np.float32)
+    rn = np.maximum(np.linalg.norm(Z_norm, axis=1, keepdims=True), 1e-8)
+    Z_norm = np.ascontiguousarray(Z_norm / rn, dtype=np.float32)
+    idx_tr, idx_val = _split_train_val_indices(y_ind, 3, 11)
+
+    gen = torch.Generator(device="cpu")
+    gen.manual_seed(22)
+    Zt = torch.from_numpy(Z_norm[idx_tr])
+    yt = torch.from_numpy(y_ind[idx_tr]).long()
+    Zv = torch.from_numpy(Z_norm[idx_val])
+    yv = torch.from_numpy(y_ind[idx_val]).long()
+
+    H = Z_raw.shape[1]
+    p0 = target_k / H
+    b0 = float(np.log(p0 / (1.0 - p0)))
+    beta = torch.full((H,), b0, dtype=torch.float32, requires_grad=True)
+    W = torch.zeros((3, H), dtype=torch.float32, requires_grad=True)
+    b = torch.zeros(3, dtype=torch.float32, requires_grad=True)
+    inv_b = 1.0 / float(min(len(Zt), 8))
+
+    for _ in range(2):
+        perm = torch.randperm(len(Zt), generator=gen)
+        for start in range(0, len(Zt), 8):
+            mb = perm[start : start + 8]
+            xt_b, yt_b = Zt[mb], yt[mb]
+            xv_b, yv_b = Zv[mb], yv[mb]
+
+            a_det = torch.sigmoid(beta.detach())
+            w_prev, b_prev = W, b
+            l_step = (
+                F.cross_entropy(
+                    F.linear(xt_b * a_det, w_prev, b_prev), yt_b, reduction="sum"
+                )
+                * inv_b
+            )
+            gw_s, gb_s = torch.autograd.grad(l_step, (w_prev, b_prev))
+            w_prev = (w_prev.detach() - 50.0 * gw_s).requires_grad_(True)
+            b_prev = (b_prev.detach() - 50.0 * gb_s).requires_grad_(True)
+
+            l_tr = (
+                F.cross_entropy(
+                    F.linear(xt_b * a_det, w_prev, b_prev), yt_b, reduction="sum"
+                )
+                * inv_b
+            )
+            gw, gb = torch.autograd.grad(l_tr, (w_prev, b_prev))
+            w_osu = (w_prev.detach() - 50.0 * gw).requires_grad_(True)
+            b_osu = (b_prev.detach() - 50.0 * gb).requires_grad_(True)
+
+            a = torch.sigmoid(beta)
+            l_val = target_k * (
+                F.cross_entropy(F.linear(xv_b * a, w_osu, b_osu), yv_b, reduction="sum")
+                * inv_b
+            ) + 0.01 * (
+                torch.sum(1.0 / (beta * beta + 0.25)) + (torch.sum(a) - target_k) ** 2
+            )
+            db_dir, vw, vb = torch.autograd.grad(l_val, (beta, w_osu, b_osu))
+            eps = 0.01 / torch.sqrt(torch.sum(vw * vw) + torch.sum(vb * vb))
+            lp = (
+                F.cross_entropy(
+                    F.linear(
+                        xt_b * torch.sigmoid(beta),
+                        w_prev.detach() + eps * vw,
+                        b_prev.detach() + eps * vb,
+                    ),
+                    yt_b,
+                    reduction="sum",
+                )
+                * inv_b
+            )
+            gp = torch.autograd.grad(lp, beta)[0]
+            lm = (
+                F.cross_entropy(
+                    F.linear(
+                        xt_b * torch.sigmoid(beta),
+                        w_prev.detach() - eps * vw,
+                        b_prev.detach() - eps * vb,
+                    ),
+                    yt_b,
+                    reduction="sum",
+                )
+                * inv_b
+            )
+            gm = torch.autograd.grad(lm, beta)[0]
+            grad_beta = db_dir - 50.0 * (gp - gm) / (2.0 * eps)
+            with torch.no_grad():
+                beta -= 0.01 * grad_beta
+
+            a_new = torch.sigmoid(beta.detach())
+            for _ in range(2):
+                l2 = (
+                    F.cross_entropy(F.linear(xt_b * a_new, W, b), yt_b, reduction="sum")
+                    * inv_b
+                )
+                gw2, gb2 = torch.autograd.grad(l2, (W, b))
+                with torch.no_grad():
+                    W -= 50.0 * gw2
+                    b -= 50.0 * gb2
+
+    ref_alpha = torch.sigmoid(beta.detach()).numpy()
+    np.testing.assert_allclose(got_alpha, ref_alpha, rtol=1e-4, atol=1e-4)
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("torch>=2.0", severity="none"),
+    reason="skip test if required soft dependency not available",
+)
+def test_super_rocket_variants_and_edge_cases():
+    """Test SuperRocket-Soft, k>=H clamping, small imbalanced split, and bad params."""
+    from tsml_eval.experiments import get_classifier_by_name
+
+    for alias in ("SuperRocketClassifier", "SuperRocket", "super-rocket"):
+        est = get_classifier_by_name(alias, n_features=672, k=168, random_state=0)
+        assert isinstance(est, SuperRocketClassifier)
+
+    rng = np.random.RandomState(0)
+    X_imb = rng.normal(size=(7, 2, 15))
+    y_imb = np.array(["a", "a", "a", "b", "b", "b", "c"])
+
+    clf_soft = SuperRocketClassifier(
+        n_features=672,
+        k=168,
+        n_epochs=2,
+        soft_selection=True,
+        reg_lambda=0.0,
+        random_state=0,
+    ).fit(X_imb, y_imb)
+    assert clf_soft.n_selected_features_ == clf_soft.n_candidate_features_ == 672
+    assert set(clf_soft.predict(X_imb)) <= set(y_imb)
+
+    clf_all = SuperRocketClassifier(
+        n_features=672, k=1000, n_epochs=2, random_state=0
+    ).fit(X_imb, y_imb)
+    assert clf_all.n_selected_features_ == 672
+    assert set(clf_all.predict(X_imb)) <= set(y_imb)
+
+    for bad_kwargs, match in [
+        ({"n_features": 500}, "n_features"),
+        ({"k": 0}, "k must"),
+        ({"max_dilations_per_kernel": 0}, "max_dilations_per_kernel"),
+        ({"n_epochs": 0}, "n_epochs"),
+        ({"batch_size": 0}, "batch_size"),
+        ({"lr_weight": 0.0}, "lr_weight"),
+        ({"lr_beta": -0.1}, "lr_beta"),
+        ({"reg_lambda": -0.01}, "reg_lambda"),
+        ({"n_inner_steps": 0}, "n_inner_steps"),
+    ]:
+        with pytest.raises(ValueError, match=match):
+            SuperRocketClassifier(**bad_kwargs).fit(X_imb, y_imb)
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("torch>=2.0", severity="none"),
+    reason="skip test if required soft dependency not available",
+)
+def test_super_rocket_reproducibility_and_rng_isolation():
+    """Test SuperRocket determinism, global torch RNG isolation, and accuracy."""
+    import torch
+    from aeon.datasets import load_basic_motions, load_unit_test
+
+    torch.manual_seed(12345)
+    expected_next = float(torch.rand(1))
+
+    torch.manual_seed(12345)
+    X_tr, y_tr = load_unit_test(split="train")
+    X_te, y_te = load_unit_test(split="test")
+    clf1 = SuperRocketClassifier(
+        n_features=2688, k=336, n_epochs=5, random_state=7
+    ).fit(X_tr, y_tr)
+    # Global torch RNG state must be untouched by SuperRocketClassifier
+    assert float(torch.rand(1)) == expected_next
+
+    clf2 = SuperRocketClassifier(
+        n_features=2688, k=336, n_epochs=5, random_state=np.random.RandomState(7)
+    )
+    assert clf2.get_params()["n_features"] == 2688
+    clf_same = SuperRocketClassifier(
+        n_features=2688, k=336, n_epochs=5, random_state=7
+    ).fit(X_tr, y_tr)
+    np.testing.assert_array_equal(clf1.selected_indices_, clf_same.selected_indices_)
+    np.testing.assert_array_equal(clf1.predict(X_te), clf_same.predict(X_te))
+    assert np.mean(clf1.predict(X_te) == y_te) >= 0.8
+
+    X_bm_tr, y_bm_tr = load_basic_motions(split="train")
+    X_bm_te, y_bm_te = load_basic_motions(split="test")
+    clf_bm = SuperRocketClassifier(
+        n_features=2688, k=336, n_epochs=5, random_state=1
+    ).fit(X_bm_tr, y_bm_tr)
+    assert np.mean(clf_bm.predict(X_bm_te) == y_bm_te) >= 0.95

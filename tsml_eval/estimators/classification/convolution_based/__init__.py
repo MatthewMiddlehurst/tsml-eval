@@ -24,6 +24,7 @@ __all__ = [
     "SelFRocketClassifier",
     "SPROCKETClassifier",
     "SRocketClassifier",
+    "SuperRocketClassifier",
 ]
 
 from tsml_eval.estimators.classification.convolution_based._ceemd_multirocket import (
@@ -94,4 +95,7 @@ from tsml_eval.estimators.classification.convolution_based._self_rocket import (
 )
 from tsml_eval.estimators.classification.convolution_based._sprocket import (
     SPROCKETClassifier,
+)
+from tsml_eval.estimators.classification.convolution_based._super_rocket import (
+    SuperRocketClassifier,
 )

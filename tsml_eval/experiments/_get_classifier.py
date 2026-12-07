@@ -21,6 +21,7 @@ convolution_based_classifiers = [
     ["fed2rcplusclassifier", "fed2rcplus", "fed2rc+"],
     ["minifed2rcclassifier", "minifed2rc"],
     ["srocketclassifier", "srocket", "s-rocket"],
+    ["superrocketclassifier", "superrocket", "super-rocket"],
     ["pocketclassifier", "pocket"],
     ["detachrocketclassifier", "detachrocket", "detach-rocket"],
     [
@@ -381,6 +382,12 @@ def _set_classifier_convolution_based(
         )
 
         return SRocketClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif c == "superrocketclassifier" or c == "superrocket" or c == "super-rocket":
+        from tsml_eval.estimators.classification.convolution_based import (
+            SuperRocketClassifier,
+        )
+
+        return SuperRocketClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
     elif c == "pocketclassifier" or c == "pocket":
         from tsml_eval.estimators.classification.convolution_based import (
             POCKETClassifier,
