@@ -131,7 +131,7 @@ class _RDSMemberTransform:
                     normalise=False,
                     n_jobs=n_jobs,
                     random_state=seed,
-                ).fit(Xv_proj)
+                )._fit(Xv_proj)
                 feat = _transform_rocket_fast(
                     rk, Xv_proj, n_jobs=n_jobs, four_features=self.is_regression
                 )

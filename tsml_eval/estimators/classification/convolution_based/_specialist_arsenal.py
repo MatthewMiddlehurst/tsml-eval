@@ -76,7 +76,7 @@ class _SpecialistMemberTransform:
                     normalise=False,
                     n_jobs=n_jobs,
                     random_state=seed,
-                ).fit(Xs)
+                )._fit(Xs)
                 parts.append(
                     _transform_rocket_fast(
                         rk, Xs, n_jobs=n_jobs, four_features=self.is_regression
@@ -155,7 +155,7 @@ class _SpecialistMemberTransform:
                 normalise=False,
                 n_jobs=n_jobs,
                 random_state=seed,
-            ).fit(X_fft)
+            )._fit(X_fft)
             parts.append(
                 _transform_rocket_fast(
                     rk, X_fft, n_jobs=n_jobs, four_features=self.is_regression

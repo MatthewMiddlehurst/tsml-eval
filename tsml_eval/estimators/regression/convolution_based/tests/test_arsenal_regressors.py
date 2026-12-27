@@ -179,3 +179,31 @@ def test_regressor_getter_and_experiment_runner_smoke(name, tmp_path):
     train_csv = f"{res_dir}{name}/Predictions/SmokeRegDS/trainResample0.csv"
     _check_regression_file_format(test_csv, num_results_lines=10)
     _check_regression_file_format(train_csv, num_results_lines=16)
+
+
+def test_regressor_low_amplitude_single_case_and_threading_invariants():
+    """Verify microvolt scale (1e-5), single-case invariance, and n_jobs parity."""
+    rng = np.random.RandomState(13)
+    X_low = rng.randn(16, 3, 18) * 1e-5
+    y = rng.randn(16) * 1e-3
+
+    for cls, kw in [
+        (
+            ArsenalEnsembleRegressor,
+            {"n_estimators": 3, "n_features_per_member": 180, "transforms": "rmm"},
+        ),
+        (RDSArsenalRegressor, {"n_estimators": 3, "n_features_per_member": 200}),
+        (SpecialistArsenalRegressor, {"n_estimators": 0, "n_features_per_member": 200}),
+        (
+            MultiHeadArsenalRegressor,
+            {"n_passes": 1, "n_biases_per_view": 124, "combiner": "stack"},
+        ),
+    ]:
+        r1 = cls(n_jobs=1, random_state=5, **kw)
+        tr_y1 = r1.fit_predict(X_low, y)
+        te_y1 = r1.predict(X_low[:4])
+        assert np.isfinite(tr_y1).all() and np.isfinite(te_y1).all()
+        np.testing.assert_allclose(r1.predict(X_low[:1]), te_y1[:1], atol=1e-6)
+
+        r_fit = cls(n_jobs=2, random_state=5, **kw).fit(X_low, y)
+        np.testing.assert_allclose(r_fit.predict(X_low[:4]), te_y1, atol=1e-5)

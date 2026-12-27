@@ -22,10 +22,14 @@ from sklearn.base import (
     is_classifier,
 )
 from sklearn.linear_model import RidgeClassifier, RidgeClassifierCV
-from sklearn.preprocessing import LabelBinarizer, StandardScaler
+from sklearn.preprocessing import LabelBinarizer
 from sklearn.utils import check_random_state
 from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_is_fitted
+
+from tsml_eval.estimators.classification.convolution_based._rocket_utils import (
+    _quiet_ridge_warnings,
+)
 
 try:
     from sklearn.utils.validation import validate_data as _validate_data
@@ -585,19 +589,20 @@ class _PrevalidatedRidgeRegressor(RegressorMixin, BaseEstimator):
 
 def _fit_legacy_ridge_classifier(X, y):
     """Fit aeon ``Arsenal``-style ``RidgeClassifierCV`` with binary LOO accuracy fix."""
-    ridge = RidgeClassifierCV(
-        alphas=_RIDGE_ALPHAS,
-        scoring="accuracy",
-        store_cv_results=len(np.unique(y)) == 2,
-    ).fit(X, y)
-    cv_results = getattr(ridge, "cv_results_", None)
-    if cv_results is None or cv_results.ndim != 3 or cv_results.shape[1] != 1:
-        return ridge
+    with _quiet_ridge_warnings():
+        ridge = RidgeClassifierCV(
+            alphas=_RIDGE_ALPHAS,
+            scoring="accuracy",
+            store_cv_results=len(np.unique(y)) == 2,
+        ).fit(X, y)
+        cv_results = getattr(ridge, "cv_results_", None)
+        if cv_results is None or cv_results.ndim != 3 or cv_results.shape[1] != 1:
+            return ridge
 
-    positive = (y == ridge.classes_[1])[:, None]
-    accuracies = ((cv_results[:, 0, :] > 0) == positive).mean(axis=0)
-    best = int(np.argmax(accuracies))
-    binary = RidgeClassifier(alpha=_RIDGE_ALPHAS[best]).fit(X, y)
+        positive = (y == ridge.classes_[1])[:, None]
+        accuracies = ((cv_results[:, 0, :] > 0) == positive).mean(axis=0)
+        best = int(np.argmax(accuracies))
+        binary = RidgeClassifier(alpha=_RIDGE_ALPHAS[best]).fit(X, y)
     binary.best_score_ = float(accuracies[best])
     binary.alpha_ = _RIDGE_ALPHAS[best]
     return binary
@@ -695,10 +700,31 @@ def _combine_weighted_predictions(preds_list, weights):
     return out / w_sum
 
 
-def _centre_logits(logits):
-    """Row-centre logits to remove additive softmax gauge redundancy."""
+class _GlobalScaleScaler(TransformerMixin, BaseEstimator):
+    """Column-centring scaler with shared global std to preserve member shrinkage."""
+
+    def fit(self, X, y=None):
+        """Compute per-column mean and global scalar standard deviation."""
+        X64 = np.asarray(X, dtype=np.float64)
+        self.mean_ = X64.mean(axis=0, keepdims=True)
+        std = float((X64 - self.mean_).std())
+        self.scale_ = std if (np.isfinite(std) and std > 1e-6) else 1.0
+        return self
+
+    def transform(self, X):
+        """Centre columns and divide by the fitted global standard deviation."""
+        return ((np.asarray(X, dtype=np.float64) - self.mean_) / self.scale_).astype(
+            np.float32
+        )
+
+
+def _centre_logits(logits, clip_val=6.0):
+    """Row-centre and softly bound logits for Level-2 meta-stacking."""
     logits = np.asarray(logits, dtype=np.float32)
-    return logits - logits.mean(axis=-1, keepdims=True)
+    centred = logits - logits.mean(axis=-1, keepdims=True)
+    if clip_val is not None:
+        return np.clip(centred, -clip_val, clip_val)
+    return centred
 
 
 def _fit_level2_classifier_stacker(heads, y, n_classes):
@@ -707,11 +733,11 @@ def _fit_level2_classifier_stacker(heads, y, n_classes):
     if n_classes <= 1 or n_cases < 10:
         return None, None
     meta_X = np.hstack([_centre_logits(h.loocv_logits_) for h in heads])
-    meta_scaler = StandardScaler(with_mean=True)
-    meta_X_scaled = meta_scaler.fit_transform(meta_X).astype(np.float32, copy=False)
-    meta_clf = _PrevalidatedRidgeClassifier(
-        lambdas=np.logspace(-2, 4, 13).astype(np.float32)
-    ).fit(meta_X_scaled, y)
+    meta_scaler = _GlobalScaleScaler()
+    meta_X_scaled = meta_scaler.fit_transform(meta_X)
+    scale_mult = max(1.0, meta_X_scaled.shape[1] / 8.0)
+    lambdas = (np.logspace(0.5, 4.5, 9) * scale_mult).astype(np.float32)
+    meta_clf = _PrevalidatedRidgeClassifier(lambdas=lambdas).fit(meta_X_scaled, y)
     return meta_scaler, meta_clf
 
 
@@ -721,11 +747,11 @@ def _fit_level2_regressor_stacker(heads, y):
     if n_cases < 10 or float(np.var(y)) <= 0.0:
         return None, None
     meta_X = np.column_stack([h.loocv_predictions_.astype(np.float32) for h in heads])
-    meta_scaler = StandardScaler(with_mean=True)
-    meta_X_scaled = meta_scaler.fit_transform(meta_X).astype(np.float32, copy=False)
-    meta_reg = _PrevalidatedRidgeRegressor(
-        lambdas=np.logspace(-2, 4, 13).astype(np.float32)
-    ).fit(meta_X_scaled, y)
+    meta_scaler = _GlobalScaleScaler()
+    meta_X_scaled = meta_scaler.fit_transform(meta_X)
+    scale_mult = max(1.0, len(heads) / 8.0)
+    lambdas = (np.logspace(0.5, 4.5, 9) * scale_mult).astype(np.float32)
+    meta_reg = _PrevalidatedRidgeRegressor(lambdas=lambdas).fit(meta_X_scaled, y)
     return meta_scaler, meta_reg
 
 
@@ -822,7 +848,8 @@ def _extract_view(X, view_name, min_length=9):
         return -np.imag(sp_hilbert(Xp, axis=-1))
     if view_name == "fft":
         Xp = _clean_3d_series(X, min_length=min_length)
-        spec = np.log1p(np.abs(np.fft.rfft(Xp, axis=-1)) ** 2)
+        power = np.abs(np.fft.rfft(Xp, axis=-1)) ** 2
+        spec = 0.5 * np.log(power + 1e-16)
         if spec.shape[2] < min_length:
             spec = np.pad(spec, ((0, 0), (0, 0), (0, min_length - spec.shape[2])))
         return spec

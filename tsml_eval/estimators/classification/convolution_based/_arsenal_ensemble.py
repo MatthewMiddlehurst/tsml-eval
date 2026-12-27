@@ -175,7 +175,7 @@ class _ArsenalMemberTransform:
                 normalise=False,
                 n_jobs=n_jobs,
                 random_state=seed,
-            ).fit(X_in)
+            )._fit(X_in)
             Xt = _transform_rocket_fast(
                 self.model_, X_in, n_jobs=n_jobs, four_features=self.four_features_
             )
@@ -192,7 +192,7 @@ class _ArsenalMemberTransform:
                 random_state=seed,
             )
             with _numba_threads(n_jobs):
-                self.model_.fit(X_in)
+                self.model_._fit(X_in)
                 Xt = np.asarray(self.model_._transform(X_in), dtype=np.float32)
             if self.is_regression:
                 Xt = np.hstack((Xt, cache.anchors()))
@@ -208,7 +208,7 @@ class _ArsenalMemberTransform:
                 random_state=seed,
             )
             with _numba_threads(n_jobs):
-                self.model_.fit(X_in)
+                self.model_._fit(X_in)
                 Xt = np.asarray(self.model_._transform(X_in), dtype=np.float32)
             if self.is_regression:
                 Xt = np.hstack((Xt, cache.anchors()))

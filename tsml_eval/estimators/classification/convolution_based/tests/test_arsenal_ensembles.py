@@ -318,3 +318,34 @@ def test_convolution_classifier_getter_registry():
         estimator_name="ConvolutionClassifiers",
         method_name="get_classifier_by_name",
     )
+
+
+def test_low_amplitude_single_case_and_threading_invariants():
+    """Verify microvolt scale (1e-5), single-case invariance, and n_jobs parity."""
+    rng = np.random.RandomState(11)
+    X_low = rng.randn(16, 3, 18) * 1e-5
+    y_many = np.array([f"c{i}" for i in range(15)] + ["c0"])
+
+    for cls, kw in [
+        (
+            ArsenalEnsembleClassifier,
+            {"n_estimators": 3, "n_features_per_member": 180, "transforms": "rmm"},
+        ),
+        (RDSArsenalClassifier, {"n_estimators": 3, "n_features_per_member": 200}),
+        (
+            SpecialistArsenalClassifier,
+            {"n_estimators": 0, "n_features_per_member": 200},
+        ),
+        (
+            MultiHeadArsenalClassifier,
+            {"n_passes": 1, "n_biases_per_view": 124, "combiner": "stack"},
+        ),
+    ]:
+        c1 = cls(n_jobs=1, random_state=5, **kw)
+        tr_p1 = c1.fit_predict_proba(X_low, y_many)
+        te_p1 = c1.predict_proba(X_low[:4])
+        assert np.isfinite(tr_p1).all() and np.isfinite(te_p1).all()
+        np.testing.assert_allclose(c1.predict_proba(X_low[:1]), te_p1[:1], atol=1e-5)
+
+        c_fit = cls(n_jobs=2, random_state=5, **kw).fit(X_low, y_many)
+        np.testing.assert_allclose(c_fit.predict_proba(X_low[:4]), te_p1, atol=1e-5)
