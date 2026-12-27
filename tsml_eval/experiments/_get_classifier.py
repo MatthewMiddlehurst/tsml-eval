@@ -57,6 +57,15 @@ convolution_based_classifiers = [
     ["sprocketclassifier", "sprocket"],
     ["selfrocketclassifier", "selfrocket", "self-rocket"],
     ["hitrocketclassifier", "hitrocket", "hit-rocket"],
+    ["manyrocketclassifier", "manyrocket", "many-rocket"],
+    [
+        "romanclassifier",
+        "roman",
+        "romanminirocket",
+        "roman-minirocket",
+    ],
+    ["romanmultirocket", "roman-multirocket"],
+    ["cadenceclassifier", "cadence"],
     ["rocketpfnclassifier", "rocketpfn", "rocket-pfn"],
     ["mashtclassifier", "masht"],
     ["arsenal-preval", "preval-arsenal"],
@@ -541,6 +550,36 @@ def _set_classifier_convolution_based(
         )
 
         return HITRocketClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif c == "manyrocketclassifier" or c == "manyrocket" or c == "many-rocket":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ManyRocketClassifier,
+        )
+
+        return ManyRocketClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif (
+        c == "romanclassifier"
+        or c == "roman"
+        or c == "romanminirocket"
+        or c == "roman-minirocket"
+    ):
+        from tsml_eval.estimators.classification.convolution_based import (
+            ROMANClassifier,
+        )
+
+        return ROMANClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif c == "romanmultirocket" or c == "roman-multirocket":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ROMANClassifier,
+        )
+
+        kwargs.setdefault("rocket_transform", "multirocket")
+        return ROMANClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif c == "cadenceclassifier" or c == "cadence":
+        from tsml_eval.estimators.classification.convolution_based import (
+            CADENCEClassifier,
+        )
+
+        return CADENCEClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
     elif c == "rocketpfnclassifier" or c == "rocketpfn" or c == "rocket-pfn":
         from tsml_eval.estimators.classification.convolution_based import (
             RocketPFNClassifier,

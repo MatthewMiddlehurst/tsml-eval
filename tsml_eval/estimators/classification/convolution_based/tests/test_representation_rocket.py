@@ -1,4 +1,4 @@
-"""Tests for FT-FVC, CEEMD-MultiRocket, KG-MTP, SPROCKET, SelF-Rocket and HIT-Rocket."""
+"""Tests for representation-based ROCKET classifiers."""
 
 import numpy as np
 import pytest
@@ -10,6 +10,7 @@ from tsml_eval.estimators.classification.convolution_based import (
     FTFVCClassifier,
     HITRocketClassifier,
     KGMTPClassifier,
+    ManyRocketClassifier,
     SelFRocketClassifier,
     SPROCKETClassifier,
 )
@@ -23,6 +24,10 @@ from tsml_eval.estimators.classification.convolution_based._ft_fvc import (
 )
 from tsml_eval.estimators.classification.convolution_based._hit_rocket import (
     _hadamard_matrix,
+)
+from tsml_eval.estimators.classification.convolution_based._many_rocket import (
+    _compute_representation,
+    _dwt_dmey_approx_1level,
 )
 
 
@@ -224,6 +229,41 @@ def test_hit_rocket_orthogonality_and_features():
     assert clf_small.predict(X[:1])[0] in (0, 1)
 
 
+def test_many_rocket_transforms_and_short_series():
+    """Test ManyROCKET representations, dmey DWT, and short-series padding."""
+    rng = np.random.RandomState(0)
+    X_2d = rng.randn(4, 35)
+
+    all_names = ("TIME", "DWT", "FFT", "DCT", "HLB", "DT1", "DT2")
+    for name in all_names:
+        rep = _compute_representation(X_2d, name)
+        assert rep.shape == (4, 1, 35)
+        assert rep.dtype == np.float32
+        assert np.all(np.isfinite(rep))
+
+    # Constant signal scales by sum(dec_lo)=sqrt(2) per normalized dmey DWT level
+    const_sig = np.ones((2, 64), dtype=np.float64) * 3.5
+    ca1 = _dwt_dmey_approx_1level(const_sig)
+    ca2 = _dwt_dmey_approx_1level(ca1)
+    np.testing.assert_allclose(ca1, 3.5 * np.sqrt(2.0), rtol=1e-5)
+    np.testing.assert_allclose(ca2, 3.5 * 2.0, rtol=1e-5)
+
+    # All 7 transforms + case-insensitive names + short series (n_timepoints=4 < 9)
+    X_short, y = make_example_3d_numpy(
+        n_cases=16, n_channels=1, n_timepoints=4, n_labels=3, random_state=0
+    )
+    clf = ManyRocketClassifier(
+        transforms=("time", "dwt", "fft", "dct", "hlb", "dt1", "dt2"),
+        n_kernels=84,
+        random_state=0,
+    ).fit(X_short, y)
+    assert clf.transforms_ == all_names
+    assert len(clf.transformers_) == 7
+    assert clf.classifier_.coef_.shape[-1] == 7 * 84
+    preds = clf.predict(X_short)
+    assert clf.predict(X_short[:1])[0] == preds[0]
+
+
 @pytest.mark.parametrize(
     "cls, bad_kwargs",
     [
@@ -236,6 +276,10 @@ def test_hit_rocket_orthogonality_and_features():
         (SPROCKETClassifier, {"distance": "invalid_metric"}),
         (SelFRocketClassifier, {"n_kernels": 42}),
         (SelFRocketClassifier, {"n_runs": 0}),
+        (ManyRocketClassifier, {"n_kernels": 42}),
+        (ManyRocketClassifier, {"transforms": ()}),
+        (ManyRocketClassifier, {"transforms": "TIME"}),
+        (ManyRocketClassifier, {"transforms": ("TIME", "UNKNOWN")}),
     ],
 )
 def test_invalid_hyperparameters(cls, bad_kwargs):

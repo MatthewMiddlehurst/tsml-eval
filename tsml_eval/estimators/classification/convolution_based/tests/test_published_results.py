@@ -13,14 +13,17 @@ from aeon.datasets import load_classification
 from aeon.utils.validation._dependencies import _check_soft_dependencies
 
 from tsml_eval.estimators.classification.convolution_based import (
+    CADENCEClassifier,
     ClassWiseMiniRocketClassifier,
     DetachRocketClassifier,
     DetachRocketEnsembleClassifier,
     Fed2RCClassifier,
     FTFVCClassifier,
     KGMTPClassifier,
+    ManyRocketClassifier,
     MiniFed2RCClassifier,
     POCKETClassifier,
+    ROMANClassifier,
     SelFRocketClassifier,
     SRocketClassifier,
 )
@@ -45,6 +48,11 @@ from tsml_eval.estimators.classification.convolution_based import (
 #   results/Mean_perf_SR_UCR112_fpc5000_nr10.csv and
 #   results/Mean_perf_HSR_UCR112_fpc5000_nr10.csv (GunPoint 0.9938 / 0.9982,
 #   ItalyPowerDemand 0.9637 / 0.9615)
+# - ManyROCKET: https://github.com/mehmet-kurnaz/ManyROCKET
+#   ALLRESULTS_10000_BEST.csv (GunPoint 0.9902, ItalyPowerDemand 0.9635)
+# - ROMAN: Uribarri (2026) Table K.2 (ACSF1 S=2 MiniRocket 0.896)
+# - CADENCE: https://github.com/onisa-jr/CADENCE
+#   results/summary_results.csv (GunPoint 0.9960, ItalyPowerDemand 0.9615)
 PUBLISHED_RESULTS = [
     (Fed2RCClassifier, {"n_kernels": 1000}, "GunPoint", 0.98, 0.002),
     (Fed2RCClassifier, {"n_kernels": 1000}, "ArrowHead", 0.8971428571428571, 0.002),
@@ -192,6 +200,41 @@ PUBLISHED_RESULTS = [
             "n_runs": 5,
             "only_mix": True,
         },
+        "ItalyPowerDemand",
+        0.9614512471655328,
+        0.01,
+    ),
+    (
+        ManyRocketClassifier,
+        {"n_kernels": 500},
+        "GunPoint",
+        0.9902222222222222,
+        0.01,
+    ),
+    (
+        ManyRocketClassifier,
+        {"n_kernels": 500},
+        "ItalyPowerDemand",
+        0.9634596695821186,
+        0.01,
+    ),
+    (
+        ROMANClassifier,
+        {"S": 2, "n_kernels": 3000},
+        "ACSF1",
+        0.896,
+        0.02,
+    ),
+    (
+        CADENCEClassifier,
+        {"n_kernels": 1000, "hydra_groups": 8, "n_estimators": 50},
+        "GunPoint",
+        0.996,
+        0.01,
+    ),
+    (
+        CADENCEClassifier,
+        {"n_kernels": 1000, "hydra_groups": 8, "n_estimators": 50},
         "ItalyPowerDemand",
         0.9614512471655328,
         0.01,
