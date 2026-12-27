@@ -1,6 +1,7 @@
 """Convolution based estimators."""
 
 __all__ = [
+    "ArsenalEnsembleClassifier",
     "CEEMDMultiRocketClassifier",
     "ClassWiseMiniRocketClassifier",
     "DetachRocketClassifier",
@@ -19,14 +20,20 @@ __all__ = [
     "KGMTPClassifier",
     "MASHTClassifier",
     "MiniFed2RCClassifier",
+    "MultiHeadArsenalClassifier",
     "POCKETClassifier",
+    "RDSArsenalClassifier",
     "RocketPFNClassifier",
     "SelFRocketClassifier",
+    "SpecialistArsenalClassifier",
     "SPROCKETClassifier",
     "SRocketClassifier",
     "SuperRocketClassifier",
 ]
 
+from tsml_eval.estimators.classification.convolution_based._arsenal_ensemble import (
+    ArsenalEnsembleClassifier,
+)
 from tsml_eval.estimators.classification.convolution_based._ceemd_multirocket import (
     CEEMDMultiRocketClassifier,
 )
@@ -81,8 +88,14 @@ from tsml_eval.estimators.classification.convolution_based._masht import (
 from tsml_eval.estimators.classification.convolution_based._minifed2rc import (
     MiniFed2RCClassifier,
 )
+from tsml_eval.estimators.classification.convolution_based._multihead_arsenal import (
+    MultiHeadArsenalClassifier,
+)
 from tsml_eval.estimators.classification.convolution_based._pocket import (
     POCKETClassifier,
+)
+from tsml_eval.estimators.classification.convolution_based._rds_arsenal import (
+    RDSArsenalClassifier,
 )
 from tsml_eval.estimators.classification.convolution_based._rocket_pfn import (
     RocketPFNClassifier,
@@ -92,6 +105,9 @@ from tsml_eval.estimators.classification.convolution_based._s_rocket import (
 )
 from tsml_eval.estimators.classification.convolution_based._self_rocket import (
     SelFRocketClassifier,
+)
+from tsml_eval.estimators.classification.convolution_based._specialist_arsenal import (
+    SpecialistArsenalClassifier,
 )
 from tsml_eval.estimators.classification.convolution_based._sprocket import (
     SPROCKETClassifier,

@@ -13,6 +13,7 @@ Misc estimators for use with `tsml-eval`.
     :toctree: auto_generated/
     :template: class.rst
 
+    estimators.classification.convolution_based.ArsenalEnsembleClassifier
     estimators.classification.convolution_based.CEEMDMultiRocketClassifier
     estimators.classification.convolution_based.ClassWiseMiniRocketClassifier
     estimators.classification.convolution_based.DetachRocketClassifier
@@ -31,9 +32,12 @@ Misc estimators for use with `tsml-eval`.
     estimators.classification.convolution_based.KGMTPClassifier
     estimators.classification.convolution_based.MASHTClassifier
     estimators.classification.convolution_based.MiniFed2RCClassifier
+    estimators.classification.convolution_based.MultiHeadArsenalClassifier
     estimators.classification.convolution_based.POCKETClassifier
+    estimators.classification.convolution_based.RDSArsenalClassifier
     estimators.classification.convolution_based.RocketPFNClassifier
     estimators.classification.convolution_based.SelFRocketClassifier
+    estimators.classification.convolution_based.SpecialistArsenalClassifier
     estimators.classification.convolution_based.SPROCKETClassifier
     estimators.classification.convolution_based.SRocketClassifier
     estimators.classification.convolution_based.SuperRocketClassifier
@@ -42,7 +46,11 @@ Misc estimators for use with `tsml-eval`.
     estimators.clustering.consensus.FromFileIterativeVotingClustering
     estimators.clustering.consensus.SimpleVote
     estimators.clustering.consensus.FromFileSimpleVote
+    estimators.regression.convolution_based.ArsenalEnsembleRegressor
+    estimators.regression.convolution_based.MultiHeadArsenalRegressor
+    estimators.regression.convolution_based.RDSArsenalRegressor
     estimators.regression.convolution_based.RocketXGBoostRegressor
+    estimators.regression.convolution_based.SpecialistArsenalRegressor
 ```
 
 ## Evaluation: [tsml_eval.evaluation](https://github.com/time-series-machine-learning/tsml-eval/tree/main/tsml_eval/evaluation)

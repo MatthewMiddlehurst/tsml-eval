@@ -13,6 +13,21 @@ convolution_based_regressors = [
     ["hydraregressor", "hydra"],
     ["multirockethydraregressor", "multirockethydra", "multirocket-hydra"],
     ["rocketxgboostregressor", "rocketxgboost", "rocket-xgboost"],
+    ["arsenal-preval", "preval-arsenal"],
+    ["multirocket-arsenal", "multi-arsenal-preval"],
+    ["mixarsenal-rmm", "mix-arsenal-rmm", "arsenalensembleregressor"],
+    "mixarsenal-rmm-50",
+    "mixarsenal-rmm-100",
+    ["mixarsenal-rmmh", "mix-arsenal-rmmh"],
+    "mixarsenal-rmmh-50",
+    "mixarsenal-rmmh-100",
+    ["rds-arsenal", "rdsarsenal", "rdsarsenalregressor"],
+    "rds-arsenal-50",
+    "rds-arsenal-100",
+    ["specialist-arsenal", "specialistarsenal", "specialistarsenalregressor"],
+    "specialist-arsenal-50",
+    ["multihead-arsenal", "multiheadarsenal", "multiheadarsenalregressor"],
+    "multihead-arsenal-50",
 ]
 deep_learning_regressors = [
     ["timecnnregressor", "timecnn", "cnnregressor", "cnn"],
@@ -213,6 +228,206 @@ def _set_regressor_convolution_based(
 
         return RocketXGBoostRegressor(
             random_state=random_state, n_jobs=n_jobs, **kwargs
+        )
+    elif r == "arsenal-preval" or r == "preval-arsenal":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rocket",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "multirocket-arsenal" or r == "multi-arsenal-preval":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="multirocket",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif (
+        r == "mixarsenal-rmm"
+        or r == "mix-arsenal-rmm"
+        or r == "arsenalensembleregressor"
+    ):
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rmm",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "mixarsenal-rmm-50":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rmm",
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "mixarsenal-rmm-100":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rmm",
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "mixarsenal-rmmh" or r == "mix-arsenal-rmmh":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rmmh",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "mixarsenal-rmmh-50":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rmmh",
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "mixarsenal-rmmh-100":
+        from tsml_eval.estimators.regression.convolution_based import (
+            ArsenalEnsembleRegressor,
+        )
+
+        return ArsenalEnsembleRegressor(
+            transforms="rmmh",
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "rds-arsenal" or r == "rdsarsenal" or r == "rdsarsenalregressor":
+        from tsml_eval.estimators.regression.convolution_based import (
+            RDSArsenalRegressor,
+        )
+
+        return RDSArsenalRegressor(
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "rds-arsenal-50":
+        from tsml_eval.estimators.regression.convolution_based import (
+            RDSArsenalRegressor,
+        )
+
+        return RDSArsenalRegressor(
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "rds-arsenal-100":
+        from tsml_eval.estimators.regression.convolution_based import (
+            RDSArsenalRegressor,
+        )
+
+        return RDSArsenalRegressor(
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif (
+        r == "specialist-arsenal"
+        or r == "specialistarsenal"
+        or r == "specialistarsenalregressor"
+    ):
+        from tsml_eval.estimators.regression.convolution_based import (
+            SpecialistArsenalRegressor,
+        )
+
+        return SpecialistArsenalRegressor(
+            n_estimators=0,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "specialist-arsenal-50":
+        from tsml_eval.estimators.regression.convolution_based import (
+            SpecialistArsenalRegressor,
+        )
+
+        return SpecialistArsenalRegressor(
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif (
+        r == "multihead-arsenal"
+        or r == "multiheadarsenal"
+        or r == "multiheadarsenalregressor"
+    ):
+        from tsml_eval.estimators.regression.convolution_based import (
+            MultiHeadArsenalRegressor,
+        )
+
+        return MultiHeadArsenalRegressor(
+            n_passes=1,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif r == "multihead-arsenal-50":
+        from tsml_eval.estimators.regression.convolution_based import (
+            MultiHeadArsenalRegressor,
+        )
+
+        return MultiHeadArsenalRegressor(
+            n_passes=2,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
         )
 
 

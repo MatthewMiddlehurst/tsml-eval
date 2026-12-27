@@ -59,6 +59,25 @@ convolution_based_classifiers = [
     ["hitrocketclassifier", "hitrocket", "hit-rocket"],
     ["rocketpfnclassifier", "rocketpfn", "rocket-pfn"],
     ["mashtclassifier", "masht"],
+    ["arsenal-preval", "preval-arsenal"],
+    ["multirocket-arsenal-ridge", "multi-arsenal-ridge"],
+    ["multirocket-arsenal", "multi-arsenal-preval"],
+    ["mixarsenal-rmm", "mix-arsenal-rmm"],
+    "mixarsenal-rmm-50",
+    "mixarsenal-rmm-100",
+    ["mixarsenal-rmmh", "mix-arsenal-rmmh"],
+    "mixarsenal-rmmh-50",
+    "mixarsenal-rmmh-100",
+    ["mixarsenal-full", "mix-arsenal-full", "arsenalensembleclassifier"],
+    "mixarsenal-full-50",
+    "mixarsenal-full-100",
+    ["rds-arsenal", "rdsarsenal", "rdsarsenalclassifier"],
+    "rds-arsenal-50",
+    "rds-arsenal-100",
+    ["specialist-arsenal", "specialistarsenal", "specialistarsenalclassifier"],
+    "specialist-arsenal-50",
+    ["multihead-arsenal", "multiheadarsenal", "multiheadarsenalclassifier"],
+    "multihead-arsenal-50",
 ]
 deep_learning_classifiers = [
     ["timecnnclassifier", "timecnn", "cnnclassifier", "cnn"],
@@ -534,6 +553,261 @@ def _set_classifier_convolution_based(
         )
 
         return MASHTClassifier(random_state=random_state, n_jobs=n_jobs, **kwargs)
+    elif c == "arsenal-preval" or c == "preval-arsenal":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rocket",
+            n_estimators=25,
+            head="preval",
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "multirocket-arsenal-ridge" or c == "multi-arsenal-ridge":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="multirocket",
+            n_estimators=25,
+            head="ridge",
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "multirocket-arsenal" or c == "multi-arsenal-preval":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="multirocket",
+            n_estimators=25,
+            head="preval",
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-rmm" or c == "mix-arsenal-rmm":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rmm",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-rmm-50":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rmm",
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-rmm-100":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rmm",
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-rmmh" or c == "mix-arsenal-rmmh":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rmmh",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-rmmh-50":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rmmh",
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-rmmh-100":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="rmmh",
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif (
+        c == "mixarsenal-full"
+        or c == "mix-arsenal-full"
+        or c == "arsenalensembleclassifier"
+    ):
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="full",
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-full-50":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="full",
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "mixarsenal-full-100":
+        from tsml_eval.estimators.classification.convolution_based import (
+            ArsenalEnsembleClassifier,
+        )
+
+        return ArsenalEnsembleClassifier(
+            transforms="full",
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "rds-arsenal" or c == "rdsarsenal" or c == "rdsarsenalclassifier":
+        from tsml_eval.estimators.classification.convolution_based import (
+            RDSArsenalClassifier,
+        )
+
+        return RDSArsenalClassifier(
+            n_estimators=25,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "rds-arsenal-50":
+        from tsml_eval.estimators.classification.convolution_based import (
+            RDSArsenalClassifier,
+        )
+
+        return RDSArsenalClassifier(
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "rds-arsenal-100":
+        from tsml_eval.estimators.classification.convolution_based import (
+            RDSArsenalClassifier,
+        )
+
+        return RDSArsenalClassifier(
+            n_estimators=100,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif (
+        c == "specialist-arsenal"
+        or c == "specialistarsenal"
+        or c == "specialistarsenalclassifier"
+    ):
+        from tsml_eval.estimators.classification.convolution_based import (
+            SpecialistArsenalClassifier,
+        )
+
+        return SpecialistArsenalClassifier(
+            n_estimators=0,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "specialist-arsenal-50":
+        from tsml_eval.estimators.classification.convolution_based import (
+            SpecialistArsenalClassifier,
+        )
+
+        return SpecialistArsenalClassifier(
+            n_estimators=50,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif (
+        c == "multihead-arsenal"
+        or c == "multiheadarsenal"
+        or c == "multiheadarsenalclassifier"
+    ):
+        from tsml_eval.estimators.classification.convolution_based import (
+            MultiHeadArsenalClassifier,
+        )
+
+        return MultiHeadArsenalClassifier(
+            n_passes=1,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
+    elif c == "multihead-arsenal-50":
+        from tsml_eval.estimators.classification.convolution_based import (
+            MultiHeadArsenalClassifier,
+        )
+
+        return MultiHeadArsenalClassifier(
+            n_passes=2,
+            random_state=random_state,
+            n_jobs=n_jobs,
+            time_limit_in_minutes=fit_contract,
+            **kwargs,
+        )
     else:
         raise ValueError(f"UNKNOWN CLASSIFIER: {c} in get_classifier_by_name")
 
