@@ -17,6 +17,7 @@ from aeon.datasets import load_classification
 from aeon.utils.validation._dependencies import _check_soft_dependencies
 
 from tsml_eval.estimators.classification.convolution_based import (
+    CADENCEClassifier,
     ClassWiseMiniRocketClassifier,
     DetachRocketClassifier,
     DetachRocketEnsembleClassifier,
@@ -26,8 +27,10 @@ from tsml_eval.estimators.classification.convolution_based import (
     FROCKSClassifier,
     HITRocketClassifier,
     KGMTPClassifier,
+    ManyRocketClassifier,
     MiniFed2RCClassifier,
     POCKETClassifier,
+    ROMANClassifier,
     SelFRocketClassifier,
     SPROCKETClassifier,
     SRocketClassifier,
@@ -357,8 +360,11 @@ def test_selection_reference_results(
 # Representation and pooling ROCKET reference results:
 # https://github.com/WangPanJie2024/KG-MTP,
 # https://github.com/username76543/sprocket_public,
-# https://github.com/ANR-MYEL/SelF-Rocket, and
-# https://github.com/Einstein-sworder/HitRocket
+# https://github.com/ANR-MYEL/SelF-Rocket,
+# https://github.com/Einstein-sworder/HitRocket,
+# https://github.com/mehmet-kurnaz/ManyROCKET,
+# https://github.com/gon-uri/ROMAN, and
+# https://github.com/onisa-jr/CADENCE
 REPRESENTATION_REFERENCE_RESULTS = [
     (
         KGMTPClassifier,
@@ -444,6 +450,73 @@ REPRESENTATION_REFERENCE_RESULTS = [
         2,
         0.8685714285714285,
         {},
+    ),
+    (
+        ManyRocketClassifier,
+        {"n_kernels": 168},
+        "GunPoint",
+        1,
+        0.96,
+        {"transforms_": ("TIME", "DWT", "DCT", "HLB", "DT1")},
+    ),
+    (
+        ManyRocketClassifier,
+        {"n_kernels": 168},
+        "ArrowHead",
+        2,
+        0.7542857142857143,
+        {},
+    ),
+    (
+        ManyRocketClassifier,
+        {
+            "n_kernels": 84,
+            "transforms": ("TIME", "DWT", "FFT", "DCT", "HLB", "DT1", "DT2"),
+        },
+        "ItalyPowerDemand",
+        0,
+        0.9582118561710399,
+        {},
+    ),
+    (
+        ROMANClassifier,
+        {"S": 2, "n_kernels": 168},
+        "GunPoint",
+        1,
+        0.9733333333333334,
+        {"S_": 2, "n_pseudochannels_": 4, "L_base_": 75},
+    ),
+    (
+        ROMANClassifier,
+        {"S": 2, "n_kernels": 168, "rocket_transform": "multirocket"},
+        "BasicMotions",
+        1,
+        1.0,
+        {"S_": 2, "n_pseudochannels_": 24, "L_base_": 50},
+    ),
+    (
+        ROMANClassifier,
+        {"S": None, "n_kernels": 168},
+        "ArrowHead",
+        1,
+        0.7771428571428571,
+        {"S_": 4},
+    ),
+    (
+        CADENCEClassifier,
+        {"n_kernels": 10000, "hydra_groups": 4, "n_estimators": 100},
+        "GunPoint",
+        1,
+        0.9933333333333333,
+        {"decision_": "pure_a", "w_a_": 1.0},
+    ),
+    (
+        CADENCEClassifier,
+        {"n_kernels": 10000, "hydra_groups": 4, "n_estimators": 100},
+        "ItalyPowerDemand",
+        1,
+        0.9611273080660836,
+        {"decision_": "blend", "w_a_": 0.5},
     ),
 ]
 

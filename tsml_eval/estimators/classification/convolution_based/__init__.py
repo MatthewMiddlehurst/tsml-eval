@@ -1,6 +1,7 @@
 """Convolution based estimators."""
 
 __all__ = [
+    "CADENCEClassifier",
     "CEEMDMultiRocketClassifier",
     "ClassWiseMiniRocketClassifier",
     "DetachRocketClassifier",
@@ -17,16 +18,21 @@ __all__ = [
     "HDCMultiRocketHydraClassifier",
     "HITRocketClassifier",
     "KGMTPClassifier",
+    "ManyRocketClassifier",
     "MASHTClassifier",
     "MiniFed2RCClassifier",
     "POCKETClassifier",
     "RocketPFNClassifier",
+    "ROMANClassifier",
     "SelFRocketClassifier",
     "SPROCKETClassifier",
     "SRocketClassifier",
     "SuperRocketClassifier",
 ]
 
+from tsml_eval.estimators.classification.convolution_based._cadence import (
+    CADENCEClassifier,
+)
 from tsml_eval.estimators.classification.convolution_based._ceemd_multirocket import (
     CEEMDMultiRocketClassifier,
 )
@@ -75,6 +81,9 @@ from tsml_eval.estimators.classification.convolution_based._hit_rocket import (
 from tsml_eval.estimators.classification.convolution_based._kg_mtp import (
     KGMTPClassifier,
 )
+from tsml_eval.estimators.classification.convolution_based._many_rocket import (
+    ManyRocketClassifier,
+)
 from tsml_eval.estimators.classification.convolution_based._masht import (
     MASHTClassifier,
 )
@@ -86,6 +95,9 @@ from tsml_eval.estimators.classification.convolution_based._pocket import (
 )
 from tsml_eval.estimators.classification.convolution_based._rocket_pfn import (
     RocketPFNClassifier,
+)
+from tsml_eval.estimators.classification.convolution_based._roman import (
+    ROMANClassifier,
 )
 from tsml_eval.estimators.classification.convolution_based._s_rocket import (
     SRocketClassifier,

@@ -13,6 +13,7 @@ Misc estimators for use with `tsml-eval`.
     :toctree: auto_generated/
     :template: class.rst
 
+    estimators.classification.convolution_based.CADENCEClassifier
     estimators.classification.convolution_based.CEEMDMultiRocketClassifier
     estimators.classification.convolution_based.ClassWiseMiniRocketClassifier
     estimators.classification.convolution_based.DetachRocketClassifier
@@ -29,10 +30,12 @@ Misc estimators for use with `tsml-eval`.
     estimators.classification.convolution_based.HDCMultiRocketHydraClassifier
     estimators.classification.convolution_based.HITRocketClassifier
     estimators.classification.convolution_based.KGMTPClassifier
+    estimators.classification.convolution_based.ManyRocketClassifier
     estimators.classification.convolution_based.MASHTClassifier
     estimators.classification.convolution_based.MiniFed2RCClassifier
     estimators.classification.convolution_based.POCKETClassifier
     estimators.classification.convolution_based.RocketPFNClassifier
+    estimators.classification.convolution_based.ROMANClassifier
     estimators.classification.convolution_based.SelFRocketClassifier
     estimators.classification.convolution_based.SPROCKETClassifier
     estimators.classification.convolution_based.SRocketClassifier
